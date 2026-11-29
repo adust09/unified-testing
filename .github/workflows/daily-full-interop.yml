@@ -1,8 +1,10 @@
 name: Daily Full Interoperability Tests
 
+# Scheduled runs of this workflow were superseded by interop-matrix.yml,
+# which runs the full matrix daily with job timeouts and stores results in
+# results/. This workflow remains for manual dispatch only.
+
 on:
-  schedule:
-    - cron: '0 2 * * *'  # 2 AM UTC daily
   workflow_dispatch:
     inputs:
       # Transport parameters
