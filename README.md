@@ -25,7 +25,9 @@ as in the Bash scripts themselves. If you are wanting to write a test
 application that is compatible with this test framework, there are docs on
 writing a [transport test](docs/write-a-transport-test-app.md), [perf
 test](docs/write-a-perf-test-app.md), and [hole punch
-test](docs/write-a-hole-punch-test-app.md).
+test](docs/write-a-hole-punch-test-app.md). The scheduled full-matrix runs
+across implementations (including the hs-libp2p rows) are described in
+[Interop Test Matrix](docs/interop-matrix.md).
 
 ## License
 
