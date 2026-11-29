@@ -1,0 +1,85 @@
+name: "Publish Interop Matrix Results"
+description: "Copy each suite's test-pass results into results/<date>/ and push them to the current branch with a [skip ci] commit"
+
+inputs:
+  cache-dir:
+    description: "Runner cache directory holding suite test pass directories"
+    required: false
+    default: "/srv/cache"
+  suite-names:
+    description: "Space-separated suite names whose results should be published (transport, hole-punch, kad-dht, perf)"
+    required: true
+
+runs:
+  using: "composite"
+  steps:
+    - name: Collect suite results
+      shell: bash
+      env:
+        CACHE_DIR: ${{ inputs.cache-dir }}
+        SUITE_NAMES: ${{ inputs.suite-names }}
+        RESULT_FILES: "results.yaml results.md LATEST_TEST_RESULTS.md test-matrix.yaml"
+      run: |
+        set -euo pipefail
+
+        DATE_DIR="results/$(date -u +%F)"
+        mkdir -p "${DATE_DIR}"
+
+        for suite in ${SUITE_NAMES}; do
+          case "${suite}" in
+            *[!a-z0-9-]*) echo "Invalid suite name: ${suite}" >&2; exit 1 ;;
+          esac
+
+          if [ "${suite}" = "kad-dht" ]; then
+            # kad-dht writes its test pass directory inside the checkout (kad-dht/results/...)
+            PASS_DIR=$(ls -td kad-dht/results/*/ 2>/dev/null | head -1 || true)
+            PASS_DIR=${PASS_DIR%/}
+          else
+            PASS_DIR=$(ls -td "${CACHE_DIR}/test-run/${suite}-"* 2>/dev/null | grep -v '\.zip$' | head -1 || true)
+          fi
+
+          if [ -z "${PASS_DIR}" ] || [ ! -f "${PASS_DIR}/results.yaml" ]; then
+            echo "→ ${suite}: no test pass with results.yaml found, skipping"
+            continue
+          fi
+
+          PASS_NAME=$(basename "${PASS_DIR}")
+          case "${PASS_NAME}" in
+            ${suite}-*) ;;
+            *) PASS_NAME="${suite}-${PASS_NAME}" ;;
+          esac
+
+          DEST="${DATE_DIR}/${PASS_NAME}"
+          mkdir -p "${DEST}"
+          for file in ${RESULT_FILES}; do
+            if [ -f "${PASS_DIR}/${file}" ]; then
+              cp "${PASS_DIR}/${file}" "${DEST}/"
+            fi
+          done
+          echo "→ ${suite}: ${DEST} (from ${PASS_DIR})"
+        done
+
+        echo "Staged result files:"
+        find "${DATE_DIR}" -type f | sort
+
+    - name: Commit and push results to the current branch
+      shell: bash
+      run: |
+        set -euo pipefail
+
+        DATE_DIR="results/$(date -u +%F)"
+
+        if [ -z "$(git status --porcelain -- "${DATE_DIR}")" ]; then
+          echo "→ No new results to commit"
+          exit 0
+        fi
+
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add -- "${DATE_DIR}"
+        git commit -m "[skip ci] ci: record interop-matrix results for $(date -u +%F)"
+
+        git fetch origin "${GITHUB_REF_NAME}"
+        git rebase "origin/${GITHUB_REF_NAME}"
+        git push origin "HEAD:refs/heads/${GITHUB_REF_NAME}"
+        echo "→ Pushed interop-matrix results for $(date -u +%F)"
