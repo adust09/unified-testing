@@ -16,7 +16,7 @@ The hs-libp2p interop story runs on two tracks:
 | Track | Repo | What runs | Cadence |
 |---|---|---|---|
 | Per-PR fast gate | `adust09/hs-libp2p` | Unit tests plus a minimal per-area interop smoke (compose-based `interop.yml` jobs) | Every PR |
-| Full matrix (this repo) | `adust09/unified-testing` | Every existing suite × implementation × version pinned in the suite `images.yaml` files, hs rows included | Daily cron + manual dispatch |
+| Full matrix (this repo) | `adust09/unified-testing` | Every existing suite × implementation × version pinned in the suite `images.yaml` files, hs rows included | Weekly cron + manual dispatch |
 
 This division was agreed after surveying `libp2p/test-plans` and the four
 major libp2p implementations: hs-libp2p keeps its per-PR gate cheap and this
@@ -25,9 +25,9 @@ repository is changed by the matrix track.
 
 The matrix runs through [`.github/workflows/interop-matrix.yml`](../.github/workflows/interop-matrix.yml):
 
-- `schedule` (daily 03:00 UTC): transport, hole-punch, and kad-dht suites over
-  the full `~failing`-filtered matrix. Perf is excluded because it is heavy
-  and sequential.
+- `schedule` (weekly, Monday 03:00 UTC): transport, hole-punch, and kad-dht
+  suites over the full `~failing`-filtered matrix. Perf is excluded because it
+  is heavy and sequential.
 - `workflow_dispatch`: same `suites` input (default
   `transport,hole-punch,kad-dht`); add `perf` to run benchmarks manually, plus
   optional `force-image-rebuild`, `debug`, and `commit-results` inputs.

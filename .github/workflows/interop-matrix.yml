@@ -6,17 +6,17 @@ name: Interop Test Matrix
 # the hs-libp2p rows. This is the scheduled counterpart to hs-libp2p's
 # per-PR fast gate; see docs/interop-matrix.md for the division of roles.
 #
-# Perf suites are heavy and are therefore excluded from the daily schedule;
+# Perf suites are heavy and are therefore excluded from the weekly schedule;
 # run them by dispatching this workflow with `perf` added to `suites`.
 # Results are stored under results/<date>/ as YAML/Markdown only (no logs).
 #
 # NOTE: the first real execution happens after merge, via manual
 # workflow_dispatch (suites selectable, perf off by default). Scheduled runs
-# start with the next daily cron.
+# start with the next weekly cron.
 
 on:
   schedule:
-    - cron: '0 3 * * *'  # 03:00 UTC daily: transport, hole-punch, kad-dht (perf excluded)
+    - cron: '0 3 * * 1'  # Weekly, Monday 03:00 UTC: transport, hole-punch, kad-dht (perf excluded)
   workflow_dispatch:
     inputs:
       suites:
